@@ -1193,6 +1193,10 @@ pub fn retarget(src: &Flp, layout: &Layout) -> Result<Outcome, String> {
     let mut current_plugin = String::new();
 
     for ev in &src.events {
+        if source_is_208 && ev.op != op::VERSION && ev.op != op::BUILD {
+            out.push(ev.clone());
+            continue;
+        }
         if ev.op == op::CHANNEL_NEW && !links_inserted {
             links_inserted = true;
             for g in &fade_groups {
@@ -1269,9 +1273,6 @@ pub fn retarget(src: &Flp, layout: &Layout) -> Result<Outcome, String> {
                 out.push(Event { op: op::VERSION, payload: Payload::Blob(b) });
             }
             op::BUILD => out.push(Event { op: op::BUILD, payload: Payload::U32(layout.build) }),
-            0xC8 | 0x85 | op::MIXER_PARAMS if source_is_208 => {
-                out.push(ev.clone());
-            }
             0xC8 => out.push(Event {
                 op: 0xC8,
                 payload: Payload::Blob(layout.registration.to_vec()),
