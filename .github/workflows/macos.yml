@@ -3,6 +3,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      artifact_run:
+        description: Reuse the DMG from this completed packaging run
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -19,10 +24,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build release binaries
+        if: inputs.artifact_run == ''
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           cargo build --locked --release --bins --target aarch64-apple-darwin --target x86_64-apple-darwin
       - name: Create and sign the application bundle
+        if: inputs.artifact_run == ''
         run: |
           stage="$RUNNER_TEMP/distribution"
           python3 installer/macos/bundle.py target "$stage/easyFLP.app"
@@ -32,9 +39,16 @@ jobs:
           codesign --verify --deep --strict --all-architectures "$stage/easyFLP.app"
           ln -s /Applications "$stage/Applications"
       - name: Create and verify the disk image
+        if: inputs.artifact_run == ''
         run: |
           hdiutil create -fs HFS+ -format UDZO -volname easyFLP -srcfolder "$RUNNER_TEMP/distribution" easyFLP-universal.dmg
           hdiutil verify easyFLP-universal.dmg
+      - uses: actions/download-artifact@v4
+        if: inputs.artifact_run != ''
+        with:
+          name: easyFLP-universal
+          run-id: ${{ inputs.artifact_run }}
+          github-token: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         with:
           name: easyFLP-universal
@@ -81,6 +95,7 @@ jobs:
             test -x "$app/Contents/MacOS/$binary"
           done
       - name: Test conversion library
+        if: inputs.artifact_run == ''
         run: cargo test --release --locked --lib
       - name: Test FLP, FST and ZIP conversion with the installed CLI
         run: python3 installer/macos/test_conversion.py "$RUNNER_TEMP/easyFLP.app/Contents/MacOS/easyflp-cli" "$RUNNER_TEMP/fixtures"
@@ -89,3 +104,9 @@ jobs:
         run: |
           swiftc installer/macos/test_gui.swift -o "$RUNNER_TEMP/test-gui"
           "$RUNNER_TEMP/test-gui" "$RUNNER_TEMP/easyFLP.app" "$RUNNER_TEMP/fixtures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gui-diagnostics-${{ matrix.arch }}
+          path: ${{ runner.temp }}/fixtures/*.png
+          if-no-files-found: ignore

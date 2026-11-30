@@ -58,6 +58,14 @@ func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
     }
 }
 
+func screenshot(_ path: URL) {
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    task.arguments = ["-x", path.path]
+    try? task.run()
+    task.waitUntilExit()
+}
+
 final class FileSource: NSView, NSDraggingSource {
     let file: URL
     init(_ file: URL) {
@@ -120,9 +128,11 @@ func test(_ method: String, _ bundle: URL, _ fixtures: URL) throws {
     app.activate(options: [.activateIgnoringOtherApps])
     let rect = try waitFor("easyFLP did not display its main window") { windowBounds(app.processIdentifier) }
     pump(0.8)
+    screenshot(fixtures.appendingPathComponent("\(method)-launched.png"))
     if method == "picker" {
         click(CGPoint(x: rect.midX, y: rect.midY))
         pump(1.0)
+        screenshot(fixtures.appendingPathComponent("picker-dialog.png"))
         key(5, [.maskCommand, .maskShift])  // Go to Folder
         pump(0.5)
         NSPasteboard.general.clearContents()
@@ -131,14 +141,19 @@ func test(_ method: String, _ bundle: URL, _ fixtures: URL) throws {
         pump(0.4)
         key(36)
         pump(0.7)
+        screenshot(fixtures.appendingPathComponent("picker-selected.png"))
+        pump(0.7)
         key(36)
     } else {
         drop(file, onto: rect)
     }
     pump(0.8)
     app.activate(options: [.activateIgnoringOtherApps])
-    let buttonX: CGFloat = method == "picker" ? 150 : 274
+    screenshot(fixtures.appendingPathComponent("\(method)-loaded.png"))
+    let buttonX: CGFloat = method == "picker" ? 150 : 320
     click(CGPoint(x: rect.minX + buttonX, y: rect.minY + 22))
+    pump(0.5)
+    screenshot(fixtures.appendingPathComponent("\(method)-converted.png"))
     _ = try waitFor("\(method): the GUI did not write the expected \(suffix) project") {
         (try? Data(contentsOf: output)) == expected ? true : nil
     }
