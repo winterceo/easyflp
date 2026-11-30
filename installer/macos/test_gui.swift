@@ -61,6 +61,19 @@ func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
     }
 }
 
+func typeText(_ text: String) {
+    let units = Array(text.utf16)
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)
+        event?.flags = []
+        units.withUnsafeBufferPointer {
+            event?.keyboardSetUnicodeString(stringLength: $0.count, unicodeString: $0.baseAddress!)
+        }
+        event?.post(tap: .cghidEventTap)
+        pump(0.2)
+    }
+}
+
 func screenshot(_ path: URL) {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
     let text = "\(String(describing: windows))\nFront app: \(String(describing: NSWorkspace.shared.frontmostApplication))"
@@ -146,11 +159,9 @@ func test(_ method: String, _ bundle: URL, _ fixtures: URL) throws {
         }
         screenshot(fixtures.appendingPathComponent("picker-dialog.png"))
         key(5, [.maskCommand, .maskShift])  // Go to Folder
-        pump(0.5)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(file.path, forType: .string)
-        key(9, .maskCommand)
-        pump(0.4)
+        pump(3.0)
+        typeText(file.path)
+        pump(1.0)
         key(36)
         pump(0.7)
         screenshot(fixtures.appendingPathComponent("picker-selected.png"))
