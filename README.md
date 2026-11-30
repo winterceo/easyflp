@@ -28,6 +28,12 @@ the converted file is written next to the input project as `<name>_easy.flp` (`<
 2. run `build.bat` or `build_and_run.bat` on windows, `build.sh` or `build_and_run.sh` on linux, or `cargo build --release` on mac.
 3. for the installer, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run `build_installer.bat`. the output is `target/installer/easyflp-setup.exe`.
 
+## macOS
+
+On macOS, open the universal DMG and drag easyFLP into Applications.
+The app includes the CLI in `Contents/MacOS/easyflp-cli`.
+Select **to v20.8.3** to write a sibling file with the suffix `_easy2083`.
+
 ## cli
 
 `easyflp.exe` is the app. `easyflp-cli.exe` is the command line tool, for terminals and scripts. the installer includes it and can add it to PATH. usage:
@@ -36,6 +42,7 @@ the converted file is written next to the input project as `<name>_easy.flp` (`<
 easyflp-cli info <file.flp|file.fst|file.zip>     print project information
 easyflp-cli convert <file.flp|file.fst|file.zip>  write <name>_easy (v20.0.5) next to the input
 easyflp-cli convert --fl24 <file>                 write <name>_easy24 (v24.2.2) from a v25/v26 save
+easyflp-cli convert --fl20.8.3 <file>             write <name>_easy2083 (v20.8.3) from a newer save
 easyflp-cli convert --fl21 <file>                 write <name>_easy21 (v21.2.3) from a v24/v25/v26 save
 easyflp-cli convert --fl10 <file>                 write <name>_easy10 (v10.0.9) — experimental
 easyflp-cli gui [file]                            launch the graphical app (easyflp)

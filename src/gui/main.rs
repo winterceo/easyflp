@@ -1,11 +1,11 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;
 
 use std::path::PathBuf;
 
 fn main() -> eframe::Result {
-    let initial = std::env::args()
+    let initial = std::env::args_os()
         .nth(1)
         .map(PathBuf::from)
         .filter(|p| p.exists());

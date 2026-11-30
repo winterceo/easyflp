@@ -154,15 +154,12 @@ impl App {
                     if logo.clicked() {
                         self.go_home();
                     }
-                    let (ok, major, minor) = self
-                        .loaded
-                        .as_ref()
-                        .map(|l| (l.roundtrip_ok, l.info.major, l.info.minor))
-                        .unwrap_or((false, 0, 0));
-                    let convertible = |target: ops::Target| ok && target.applicable(major, minor);
+                    let convertible = |app: &Self, target: ops::Target| {
+                        app.loaded.as_ref().is_some_and(|l| l.roundtrip_ok && target.applicable_to(&l.info))
+                    };
                     if ui
                         .add_enabled(
-                            convertible(ops::Target::Fl20),
+                            convertible(self, ops::Target::Fl20),
                             egui::Button::new(RichText::new("convert to v20 project").color(ACCENT))
                                 .fill(BTN),
                         )
@@ -170,10 +167,14 @@ impl App {
                     {
                         self.run_convert(ops::Target::Fl20);
                     }
-                    for (target, label) in [(ops::Target::Fl24, "to v24"), (ops::Target::Fl21, "to v21")] {
+                    for (target, label) in [
+                        (ops::Target::Fl2083, "to v20.8.3"),
+                        (ops::Target::Fl24, "to v24"),
+                        (ops::Target::Fl21, "to v21"),
+                    ] {
                         if ui
                             .add_enabled(
-                                convertible(target),
+                                convertible(self, target),
                                 egui::Button::new(RichText::new(label).color(TEXT)).fill(BTN),
                             )
                             .clicked()
@@ -183,7 +184,7 @@ impl App {
                     }
                     if ui
                         .add_enabled(
-                            convertible(ops::Target::Fl10),
+                            convertible(self, ops::Target::Fl10),
                             egui::Button::new(RichText::new("to v10").color(TEXT))
                                 .fill(BTN),
                         )

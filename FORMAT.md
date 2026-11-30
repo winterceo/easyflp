@@ -8,6 +8,12 @@ A native plugin keeps its own state header in the same four bytes. The observed 
 
 ## File envelope
 
+The 20.8.3 target uses the 20.8 layout. Image-Line's factory test project `Frequency Shifter.flp` identifies Windows build 2304.
+It contains 158-byte channel records, 66-byte lanes, 127-byte route tables, and a 56,364-byte mixer parameter table.
+The macOS preset `Mid_Side_EQ.fst` identifies version `20.8.3.1574` and build 1574. The target writes this pair.
+The 20.8.3 target accepts saves from 20.8.4 onward. The existing 20.0.5 target retains its separate post-pass.
+[macOS reference preset](https://github.com/MysteryPancake/FL-Studio-Presets/blob/6c1978bc0f72ad4bc6e27c12076b35b55cddc9cb/Mid_Side_EQ.fst)
+
 ```
 "FLhd" u32:len u16:format u16:nChannels u16:ppq
 "FLdt" u32:len <TLV event stream>

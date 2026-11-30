@@ -584,6 +584,10 @@ fn gross_beat_fl10(b: &[u8], c: &mut Counts) -> Option<Vec<u8>> {
 
 /* newest install first, so a 26 file wins over a 20 copy of the same name */
 fn installed_factory_file(rest: &str) -> Option<String> {
+    // FL Studio 10 expects a Windows path. Use its portable factory macro on other hosts.
+    if !cfg!(windows) {
+        return None;
+    }
     let mut installs: Vec<std::path::PathBuf> = IMAGE_LINE_DIRS
         .iter()
         .filter_map(|d| std::fs::read_dir(d).ok())

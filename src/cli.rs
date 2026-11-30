@@ -10,6 +10,8 @@ fn main() {
             let flag = |names: &[&str]| args.iter().skip(1).any(|a| names.contains(&a.as_str()));
             let target = if flag(&["--fl10", "--v10"]) {
                 ops::Target::Fl10
+            } else if flag(&["--fl20.8.3", "--v20.8.3"]) {
+                ops::Target::Fl2083
             } else if flag(&["--fl21", "--v21"]) {
                 ops::Target::Fl21
             } else if flag(&["--fl24", "--v24"]) {
@@ -37,6 +39,7 @@ fn usage() {
     eprintln!("  easyflp-cli info <file.flp|file.fst|file.zip>     print project information");
     eprintln!("  easyflp-cli convert <file.flp|file.fst|file.zip>  write <name>_easy (v20.0.5) next to the input");
     eprintln!("  easyflp-cli convert --fl24 <file>                 write <name>_easy24 (v24.2.2) from a v25/v26 save");
+    eprintln!("  easyflp-cli convert --fl20.8.3 <file>             write <name>_easy2083 (v20.8.3) from a newer save");
     eprintln!("  easyflp-cli convert --fl21 <file>                 write <name>_easy21 (v21.2.3) from a v24/v25/v26 save");
     eprintln!("  easyflp-cli convert --fl10 <file>                 write <name>_easy10 (v10.0.9) — experimental");
     eprintln!("  easyflp-cli gui [file]                            launch the graphical app (easyflp)");

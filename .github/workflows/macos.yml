@@ -1,0 +1,91 @@
+name: macOS universal DMG
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+jobs:
+  package:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build release binaries
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --locked --release --bins --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - name: Create and sign the application bundle
+        run: |
+          stage="$RUNNER_TEMP/distribution"
+          python3 installer/macos/bundle.py target "$stage/easyFLP.app"
+          plutil -lint "$stage/easyFLP.app/Contents/Info.plist"
+          codesign --force --sign - "$stage/easyFLP.app/Contents/MacOS/easyflp-cli"
+          codesign --force --sign - "$stage/easyFLP.app"
+          codesign --verify --deep --strict --all-architectures "$stage/easyFLP.app"
+          ln -s /Applications "$stage/Applications"
+      - name: Create and verify the disk image
+        run: |
+          hdiutil create -fs HFS+ -format UDZO -volname easyFLP -srcfolder "$RUNNER_TEMP/distribution" easyFLP-universal.dmg
+          hdiutil verify easyFLP-universal.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easyFLP-universal
+          path: easyFLP-universal.dmg
+          if-no-files-found: error
+          compression-level: 0
+
+  test:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    name: Test installed app (${{ matrix.arch }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: easyFLP-universal
+      - name: Install from the verified disk image
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          volume="$RUNNER_TEMP/mounted"
+          mkdir -p "$volume"
+          hdiutil verify easyFLP-universal.dmg
+          hdiutil attach easyFLP-universal.dmg -readonly -nobrowse -mountpoint "$volume"
+          trap 'hdiutil detach "$volume"' EXIT
+          test "$(readlink "$volume/Applications")" = /Applications
+          ditto "$volume/easyFLP.app" "$RUNNER_TEMP/easyFLP.app"
+          app="$RUNNER_TEMP/easyFLP.app"
+          codesign --verify --deep --strict --all-architectures "$app"
+          cmp LICENSE "$app/Contents/Resources/LICENSE"
+          iconutil -c iconset "$app/Contents/Resources/easyFLP.icns" -o "$RUNNER_TEMP/test.iconset"
+          for binary in easyflp easyflp-cli; do
+            lipo "$app/Contents/MacOS/$binary" -verify_arch arm64 x86_64
+            test -x "$app/Contents/MacOS/$binary"
+          done
+      - name: Test conversion library
+        run: cargo test --release --locked --lib
+      - name: Test FLP, FST and ZIP conversion with the installed CLI
+        run: python3 installer/macos/test_conversion.py "$RUNNER_TEMP/easyFLP.app/Contents/MacOS/easyflp-cli" "$RUNNER_TEMP/fixtures"
+      - name: Test file selection, native drag and drop, and GUI conversion
+        timeout-minutes: 5
+        run: |
+          swiftc installer/macos/test_gui.swift -o "$RUNNER_TEMP/test-gui"
+          "$RUNNER_TEMP/test-gui" "$RUNNER_TEMP/easyFLP.app" "$RUNNER_TEMP/fixtures"

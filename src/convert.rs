@@ -85,6 +85,22 @@ pub const FL208: Layout = Layout {
     header_a9: None,
 };
 
+pub const FL2083: Layout = Layout {
+    label: "v20.8.3",
+    full_label: "v20.8.3",
+    version: "20.8.3.1574",
+    build: 1574,
+    ..FL208
+};
+
+pub fn newer_than_fl2083(version: &str) -> bool {
+    let mut parts = version.split('.').map(str::parse::<u32>);
+    let Some(Ok(major)) = parts.next() else { return false };
+    let minor = parts.next().and_then(Result::ok).unwrap_or(0);
+    let patch = parts.next().and_then(Result::ok).unwrap_or(0);
+    (major, minor, patch) > (20, 8, 3)
+}
+
 /* 21.2 and 24.2 write this 10-byte registration stand-in in 53 of 66 corpus saves. */
 const REGISTRATION_STAND_IN: [u8; 10] = [0x20, 0x00, 0x20, 0x00, 0x20, 0x00, 0x20, 0x00, 0x00, 0x00];
 
@@ -1094,7 +1110,9 @@ pub fn retarget(src: &Flp, layout: &Layout) -> Result<Outcome, String> {
     let major = src
         .version_major()
         .ok_or_else(|| format!("cannot parse version \"{version}\""))?;
-    if major <= layout.major {
+    let same_major_backport = layout.version == FL2083.version && newer_than_fl2083(&version);
+    let source_is_208 = major == 20 && src.version_minor() == Some(8);
+    if major <= layout.major && !same_major_backport {
         return Err(format!("already v{version}, nothing to convert"));
     }
     let label = layout.label;
@@ -1251,6 +1269,9 @@ pub fn retarget(src: &Flp, layout: &Layout) -> Result<Outcome, String> {
                 out.push(Event { op: op::VERSION, payload: Payload::Blob(b) });
             }
             op::BUILD => out.push(Event { op: op::BUILD, payload: Payload::U32(layout.build) }),
+            0xC8 | 0x85 | op::MIXER_PARAMS if source_is_208 => {
+                out.push(ev.clone());
+            }
             0xC8 => out.push(Event {
                 op: 0xC8,
                 payload: Payload::Blob(layout.registration.to_vec()),
