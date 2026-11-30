@@ -45,9 +45,11 @@ func mouse(_ type: CGEventType, _ point: CGPoint) {
 
 func click(_ point: CGPoint) {
     mouse(.mouseMoved, point)
+    pump(0.2)
     mouse(.leftMouseDown, point)
     pump(0.1)
     mouse(.leftMouseUp, point)
+    pump(0.3)
 }
 
 func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
@@ -55,6 +57,7 @@ func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
         event?.flags = flags
         event?.post(tap: .cghidEventTap)
+        pump(0.1)
     }
 }
 
@@ -137,7 +140,10 @@ func test(_ method: String, _ bundle: URL, _ fixtures: URL) throws {
     screenshot(fixtures.appendingPathComponent("\(method)-launched.png"))
     if method == "picker" {
         click(CGPoint(x: rect.midX, y: rect.midY))
-        pump(1.0)
+        _ = try waitFor("The file picker did not open") {
+            let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+            return windows.contains { $0[kCGWindowName as String] as? String == "Open" } ? true : nil
+        }
         screenshot(fixtures.appendingPathComponent("picker-dialog.png"))
         key(5, [.maskCommand, .maskShift])  // Go to Folder
         pump(0.5)
@@ -156,7 +162,7 @@ func test(_ method: String, _ bundle: URL, _ fixtures: URL) throws {
     pump(0.8)
     app.activate(options: [.activateIgnoringOtherApps])
     screenshot(fixtures.appendingPathComponent("\(method)-loaded.png"))
-    let buttonX: CGFloat = method == "picker" ? 150 : 320
+    let buttonX: CGFloat = method == "picker" ? 150 : 254
     click(CGPoint(x: rect.minX + buttonX, y: rect.minY + 22))
     pump(0.5)
     screenshot(fixtures.appendingPathComponent("\(method)-converted.png"))
