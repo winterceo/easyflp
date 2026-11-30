@@ -59,11 +59,17 @@ func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
 }
 
 func screenshot(_ path: URL) {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
+    let text = "\(String(describing: windows))\nFront app: \(String(describing: NSWorkspace.shared.frontmostApplication))"
+    try? text.write(to: path.appendingPathExtension("txt"), atomically: true, encoding: .utf8)
+    guard CGPreflightScreenCaptureAccess() else { return }
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
     task.arguments = ["-x", path.path]
     try? task.run()
-    task.waitUntilExit()
+    let end = Date(timeIntervalSinceNow: 3)
+    while task.isRunning && Date() < end { pump(0.1) }
+    if task.isRunning { task.terminate() }
 }
 
 final class FileSource: NSView, NSDraggingSource {

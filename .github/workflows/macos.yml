@@ -108,5 +108,7 @@ jobs:
         if: always()
         with:
           name: gui-diagnostics-${{ matrix.arch }}
-          path: ${{ runner.temp }}/fixtures/*.png
+          path: |
+            ${{ runner.temp }}/fixtures/*.png
+            ${{ runner.temp }}/fixtures/*.txt
           if-no-files-found: ignore
